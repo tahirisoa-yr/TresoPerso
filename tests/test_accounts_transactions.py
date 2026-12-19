@@ -66,6 +66,16 @@ class AccountServiceTests(ServiceTestCase):
         with self.assertRaises(ValueError):
             account_service.delete_account(account_id)
 
+    def test_negative_initial_balance_is_allowed_overdraft(self) -> None:
+        account_id = account_service.create_account(
+            name="Compte courant",
+            account_type="bank",
+            initial_balance=-50000,
+        )
+        account = account_service.get_account(account_id)
+        self.assertEqual(account.initial_balance, -50000)
+        self.assertEqual(account.current_balance, -50000)
+
 
 class TransactionServiceTests(ServiceTestCase):
     def test_balance_is_calculated_from_initial_and_transactions(self) -> None:

@@ -8,7 +8,7 @@ from typing import Optional
 from database.connection import db_transaction
 from models.account import Account
 from services.transaction_service import compute_balances
-from utils.validators import optional_text, require_non_negative_amount, require_text
+from utils.validators import optional_text, require_text
 
 VALID_ACCOUNT_TYPES = {"bank", "mobile_money", "cash", "savings"}
 
@@ -74,7 +74,10 @@ def create_account(
         raise ValueError("Type de compte invalide.")
     provider = optional_text(provider, max_length=100)
     account_number = optional_text(account_number, max_length=100)
-    initial_balance = require_non_negative_amount(int(initial_balance), "Solde initial")
+    try:
+        initial_balance = int(initial_balance)
+    except (TypeError, ValueError):
+        raise ValueError("Le solde initial doit être un nombre entier (découvert autorisé).")
     currency = require_text(currency, "Devise", max_length=10).upper()
 
     with db_transaction() as conn:
@@ -111,7 +114,10 @@ def update_account(
         raise ValueError("Type de compte invalide.")
     provider = optional_text(provider, max_length=100)
     account_number = optional_text(account_number, max_length=100)
-    initial_balance = require_non_negative_amount(int(initial_balance), "Solde initial")
+    try:
+        initial_balance = int(initial_balance)
+    except (TypeError, ValueError):
+        raise ValueError("Le solde initial doit être un nombre entier (découvert autorisé).")
     currency = require_text(currency, "Devise", max_length=10).upper()
 
     with db_transaction() as conn:

@@ -69,13 +69,11 @@ class AccountFormDialog(tk.Toplevel):
         idx = self._type_display.current()
         if idx < 0:
             return
+        raw_balance = self.balance_var.get().strip().replace(" ", "").replace("\u00a0", "")
         try:
-            initial_balance = int(self.balance_var.get().strip().replace(" ", ""))
+            initial_balance = int(raw_balance)
         except ValueError:
-            messagebox.showerror("Validation", "Le solde initial doit être un nombre entier.", parent=self)
-            return
-        if initial_balance < 0:
-            messagebox.showerror("Validation", "Le solde initial ne peut pas être négatif.", parent=self)
+            messagebox.showerror("Validation", "Le solde initial doit être un nombre entier (découvert autorisé, ex: -50000).", parent=self)
             return
 
         self.result = {
