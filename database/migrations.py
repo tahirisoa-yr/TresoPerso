@@ -31,9 +31,32 @@ def _migration_1(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_2(conn: sqlite3.Connection) -> None:
+    """Historique des mouvements d'épargne."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS savings_movements (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            goal_id        INTEGER NOT NULL,
+            movement_type  TEXT NOT NULL CHECK (movement_type IN ('deposit', 'withdraw')),
+            amount         INTEGER NOT NULL CHECK (amount > 0),
+            movement_date  TEXT NOT NULL,
+            account_id     INTEGER,
+            transfer_group_id TEXT,
+            note           TEXT,
+            created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+            FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE,
+            FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_savings_movements_goal ON savings_movements(goal_id, movement_date)")
+
+
 # Liste ordonnée de migrations: (version, description, sql|callable)
 MIGRATIONS: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
     (1, "Ajout du lien de récurrence sur les transactions", _migration_1),
+    (2, "Ajout de l'historique des mouvements d'épargne", _migration_2),
 ]
 
 

@@ -274,6 +274,7 @@ def create_transfer(
     transaction_date: str,
     label: str = "Transfert",
     description: Optional[str] = None,
+    conn: sqlite3.Connection | None = None,
 ) -> str:
     """Crée un transfert (débit + crédit) de manière atomique.
 
@@ -287,11 +288,9 @@ def create_transfer(
     description = optional_text(description, max_length=1000)
     group_id = str(uuid.uuid4())
 
-    with db_transaction() as conn:
-        _ensure_account_exists(conn, source_account_id)
-        _ensure_account_exists(conn, dest_account_id)
-
-        # Débit sur le compte source
+    def _do(c: sqlite3.Connection) -> None:
+        _ensure_account_exists(c, source_account_id)
+        _ensure_account_exists(c, dest_account_id)
         create_transaction(
             account_id=source_account_id,
             transaction_type="transfer_debit",
@@ -301,9 +300,8 @@ def create_transfer(
             category_id=None,
             description=description,
             transfer_group_id=group_id,
-            conn=conn,
+            conn=c,
         )
-        # Crédit sur le compte destination
         create_transaction(
             account_id=dest_account_id,
             transaction_type="transfer_credit",
@@ -313,8 +311,14 @@ def create_transfer(
             category_id=None,
             description=description,
             transfer_group_id=group_id,
-            conn=conn,
+            conn=c,
         )
+
+    if conn is None:
+        with db_transaction() as c:
+            _do(c)
+    else:
+        _do(conn)
 
     return group_id
 
