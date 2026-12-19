@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# App runtime data
+/data/
+*.db
+*.sqlite
+*.sqlite3
+/backups/*.db
+/backups/*.sqlite
+/backups/*.sqlite3
+/exports/*
+!/exports/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
