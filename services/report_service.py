@@ -8,6 +8,7 @@ from pathlib import Path
 
 import config
 from services import account_service, budget_service, debt_service, savings_service, transaction_service
+from services.settings_service import get_currency
 from utils.currency import format_amount
 from utils.date_utils import format_date
 
@@ -55,7 +56,7 @@ def export_transactions_csv(
                 tx.category_name or "",
                 tx.account_name or "",
                 signed,
-                config.DEFAULT_CURRENCY,
+                get_currency(),
                 tx.description or "",
             ])
     return dest

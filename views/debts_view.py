@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from services import account_service, debt_service
+from services.settings_service import get_currency
 from utils.currency import format_amount
 from utils.date_utils import format_date, today_str
 from views.base_view import BaseView
@@ -30,7 +31,7 @@ class DebtFormDialog(tk.Toplevel):
         body = ttk.Frame(self, padding=16)
         body.pack(fill="both", expand=True)
 
-        labels = ["Nom (personne/organisme) *", "Type *", "Montant initial (MGA) *", "Date *", "Date limite", "Taux d'intérêt (%)", "Description"]
+        labels = ["Nom (personne/organisme) *", "Type *", f"Montant initial ({get_currency()}) *", "Date *", "Date limite", "Taux d'intérêt (%)", "Description"]
         for i, t in enumerate(labels):
             ttk.Label(body, text=t).grid(row=i, column=0, sticky="w", pady=4, padx=(0, 12))
 
@@ -104,7 +105,7 @@ class PaymentDialog(tk.Toplevel):
             self.account_combo.current(0)
         self.account_combo.grid(row=2, column=1, sticky="ew", pady=4)
 
-        ttk.Label(body, text="Montant (MGA) *").grid(row=3, column=0, sticky="w", pady=4, padx=(0, 12))
+        ttk.Label(body, text=f"Montant ({get_currency()}) *").grid(row=3, column=0, sticky="w", pady=4, padx=(0, 12))
         ttk.Entry(body, textvariable=self.amount_var, width=40).grid(row=3, column=1, sticky="ew", pady=4)
 
         ttk.Label(body, text="Date (JJ/MM/AAAA) *").grid(row=4, column=0, sticky="w", pady=4, padx=(0, 12))

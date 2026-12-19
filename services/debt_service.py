@@ -240,7 +240,9 @@ def add_payment(
 
         remaining = int(row["initial_amount"]) - int(row["paid_amount"] or 0)
         if amount > remaining:
-            raise ValueError(f"Le montant dépasse le solde restant ({remaining} MGA).")
+            from services.settings_service import get_currency
+
+            raise ValueError(f"Le montant dépasse le solde restant ({remaining} {get_currency()}).")
 
         tx_type = "expense" if row["debt_type"] == "payable" else "income"
         label = (

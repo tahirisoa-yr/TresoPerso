@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from services import account_service, category_service
+from services.settings_service import get_currency
 from utils.date_utils import today_str
 
 
@@ -46,7 +47,7 @@ class TransactionFormDialog(tk.Toplevel):
         ttk.Entry(body, textvariable=self.label_var, width=40).grid(row=row, column=1, sticky="ew", pady=4)
 
         row += 1
-        ttk.Label(body, text="Montant (MGA) *").grid(row=row, column=0, sticky="w", pady=4, padx=(0, 12))
+        ttk.Label(body, text=f"Montant ({get_currency()}) *").grid(row=row, column=0, sticky="w", pady=4, padx=(0, 12))
         ttk.Entry(body, textvariable=self.amount_var, width=40).grid(row=row, column=1, sticky="ew", pady=4)
 
         row += 1
@@ -149,7 +150,7 @@ class TransferFormDialog(tk.Toplevel):
         body = ttk.Frame(self, padding=16)
         body.pack(fill="both", expand=True)
 
-        labels = ["Libellé *", "Montant (MGA) *", "Date (JJ/MM/AAAA) *", "Compte source *", "Compte destination *", "Description"]
+        labels = ["Libellé *", f"Montant ({get_currency()}) *", "Date (JJ/MM/AAAA) *", "Compte source *", "Compte destination *", "Description"]
         for i, text in enumerate(labels):
             ttk.Label(body, text=text).grid(row=i, column=0, sticky="w", pady=4, padx=(0, 12))
 
@@ -253,7 +254,7 @@ class RecurringFormDialog(tk.Toplevel):
         ttk.Entry(body, textvariable=self.label_var, width=40).grid(row=row, column=1, sticky="ew", pady=4)
 
         row += 1
-        ttk.Label(body, text="Montant (MGA) *").grid(row=row, column=0, sticky="w", pady=4, padx=(0, 12))
+        ttk.Label(body, text=f"Montant ({get_currency()}) *").grid(row=row, column=0, sticky="w", pady=4, padx=(0, 12))
         ttk.Entry(body, textvariable=self.amount_var, width=40).grid(row=row, column=1, sticky="ew", pady=4)
 
         row += 1

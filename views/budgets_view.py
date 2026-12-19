@@ -8,6 +8,7 @@ from datetime import date
 from tkinter import messagebox, ttk
 
 from services import budget_service, category_service
+from services.settings_service import get_currency
 from utils.currency import format_amount
 from views.base_view import BaseView
 
@@ -44,7 +45,7 @@ class BudgetFormDialog(tk.Toplevel):
         self.cat_combo.current(idx)
         self.cat_combo.grid(row=0, column=1, sticky="ew", pady=4)
 
-        ttk.Label(body, text="Montant (MGA) *").grid(row=1, column=0, sticky="w", pady=4, padx=(0, 12))
+        ttk.Label(body, text=f"Montant ({get_currency()}) *").grid(row=1, column=0, sticky="w", pady=4, padx=(0, 12))
         ttk.Entry(body, textvariable=self.amount_var, width=40).grid(row=1, column=1, sticky="ew", pady=4)
 
         ttk.Label(body, text="Mois (1-12) *").grid(row=2, column=0, sticky="w", pady=4, padx=(0, 12))

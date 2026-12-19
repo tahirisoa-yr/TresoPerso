@@ -7,6 +7,7 @@ from tkinter import messagebox, ttk
 
 from models.account import ACCOUNT_TYPES
 from services import account_service
+from services.settings_service import get_currency
 from utils.currency import format_amount
 from views.base_view import BaseView
 
@@ -26,7 +27,7 @@ class AccountFormDialog(tk.Toplevel):
         self.provider_var = tk.StringVar(value=account.provider or "" if account else "")
         self.number_var = tk.StringVar(value=account.account_number or "" if account else "")
         self.balance_var = tk.StringVar(value=str(account.initial_balance) if account else "0")
-        self.currency_var = tk.StringVar(value=account.currency if account else "MGA")
+        self.currency_var = tk.StringVar(value=account.currency if account else get_currency())
         self.active_var = tk.BooleanVar(value=account.is_active if account else True)
 
         body = ttk.Frame(self, padding=16)
@@ -46,7 +47,7 @@ class AccountFormDialog(tk.Toplevel):
         self._row(body, 1, "Type *", type_display)
         self._row(body, 2, "Banque / Opérateur", ttk.Entry(body, textvariable=self.provider_var, width=36))
         self._row(body, 3, "Numéro de compte", ttk.Entry(body, textvariable=self.number_var, width=36))
-        self._row(body, 4, "Solde initial (MGA) *", ttk.Entry(body, textvariable=self.balance_var, width=36))
+        self._row(body, 4, f"Solde initial ({get_currency()}) *", ttk.Entry(body, textvariable=self.balance_var, width=36))
         self._row(body, 5, "Devise *", ttk.Entry(body, textvariable=self.currency_var, width=36))
         ttk.Checkbutton(body, text="Compte actif", variable=self.active_var).grid(
             row=6, column=1, sticky="w", pady=(8, 0)

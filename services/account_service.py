@@ -66,7 +66,7 @@ def create_account(
     provider: Optional[str] = None,
     account_number: Optional[str] = None,
     initial_balance: int = 0,
-    currency: str = "MGA",
+    currency: str | None = None,
     is_active: bool = True,
 ) -> int:
     name = require_text(name, "Nom du compte", max_length=100)
@@ -78,6 +78,10 @@ def create_account(
         initial_balance = int(initial_balance)
     except (TypeError, ValueError):
         raise ValueError("Le solde initial doit être un nombre entier (découvert autorisé).")
+    if not currency:
+        from services.settings_service import get_currency
+
+        currency = get_currency()
     currency = require_text(currency, "Devise", max_length=10).upper()
 
     with db_transaction() as conn:
@@ -106,7 +110,7 @@ def update_account(
     provider: Optional[str] = None,
     account_number: Optional[str] = None,
     initial_balance: int = 0,
-    currency: str = "MGA",
+    currency: str | None = None,
     is_active: bool = True,
 ) -> None:
     name = require_text(name, "Nom du compte", max_length=100)
@@ -118,6 +122,10 @@ def update_account(
         initial_balance = int(initial_balance)
     except (TypeError, ValueError):
         raise ValueError("Le solde initial doit être un nombre entier (découvert autorisé).")
+    if not currency:
+        from services.settings_service import get_currency
+
+        currency = get_currency()
     currency = require_text(currency, "Devise", max_length=10).upper()
 
     with db_transaction() as conn:
