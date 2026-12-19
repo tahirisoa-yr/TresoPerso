@@ -642,6 +642,8 @@ Ces règles doivent être respectées dans toute l'application.
 
 ## 10. Installation et lancement
 
+> Guides détaillés par OS : [docs/deploiement.md](./docs/deploiement.md)
+
 ### Prérequis
 
 - Python 3.11 ou supérieur.
