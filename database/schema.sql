@@ -24,19 +24,22 @@ CREATE TABLE IF NOT EXISTS categories (
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
-    id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    account_id       INTEGER NOT NULL,
-    category_id      INTEGER,
-    transaction_type TEXT    NOT NULL CHECK (transaction_type IN ('income', 'expense', 'transfer_debit', 'transfer_credit')),
-    label            TEXT    NOT NULL,
-    amount           INTEGER NOT NULL CHECK (amount > 0),
-    transaction_date TEXT    NOT NULL, -- ISO YYYY-MM-DD
-    description      TEXT,
-    transfer_group_id TEXT,
-    created_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    FOREIGN KEY (account_id)  REFERENCES accounts(id)   ON DELETE RESTRICT,
-    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id            INTEGER NOT NULL,
+    category_id           INTEGER,
+    transaction_type      TEXT    NOT NULL CHECK (transaction_type IN ('income', 'expense', 'transfer_debit', 'transfer_credit')),
+    label                 TEXT    NOT NULL,
+    amount                INTEGER NOT NULL CHECK (amount > 0),
+    transaction_date      TEXT    NOT NULL, -- ISO YYYY-MM-DD
+    description           TEXT,
+    transfer_group_id     TEXT,
+    recurring_operation_id INTEGER,
+    scheduled_date        TEXT, -- date d'échéance prévue (pour idempotence des récurrences)
+    created_at            TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at            TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (account_id)            REFERENCES accounts(id)             ON DELETE RESTRICT,
+    FOREIGN KEY (category_id)           REFERENCES categories(id)           ON DELETE SET NULL,
+    FOREIGN KEY (recurring_operation_id) REFERENCES recurring_operations(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_transactions_account_date ON transactions(account_id, transaction_date);

@@ -27,6 +27,8 @@ class Transaction:
     transfer_group_id: Optional[str]
     created_at: str
     updated_at: str
+    recurring_operation_id: Optional[int] = None
+    scheduled_date: Optional[str] = None
     # Champs enrichis (jointures) optionnels
     account_name: Optional[str] = None
     category_name: Optional[str] = None

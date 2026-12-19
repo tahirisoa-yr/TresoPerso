@@ -36,6 +36,8 @@ def _row_to_transaction(row: sqlite3.Row) -> Transaction:
         transfer_group_id=row["transfer_group_id"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        recurring_operation_id=row["recurring_operation_id"] if "recurring_operation_id" in keys else None,
+        scheduled_date=row["scheduled_date"] if "scheduled_date" in keys else None,
         account_name=row["account_name"] if "account_name" in keys else None,
         category_name=row["category_name"] if "category_name" in keys else None,
     )
@@ -207,6 +209,8 @@ def create_transaction(
     category_id: Optional[int] = None,
     description: Optional[str] = None,
     transfer_group_id: Optional[str] = None,
+    recurring_operation_id: Optional[int] = None,
+    scheduled_date: Optional[str] = None,
     conn: sqlite3.Connection | None = None,
 ) -> int:
     """Crée une transaction financière. Utilise une connexion fournie ou ouvre une transaction."""
@@ -216,6 +220,7 @@ def create_transaction(
     amount = require_positive_amount(int(amount), "Montant")
     iso_date = to_iso(transaction_date)
     description = optional_text(description, max_length=1000)
+    scheduled_iso = to_iso(scheduled_date) if scheduled_date else None
 
     owns_conn = conn is None
     conn = conn or get_connection()
@@ -231,8 +236,9 @@ def create_transaction(
             """
             INSERT INTO transactions(
                 account_id, category_id, transaction_type, label, amount,
-                transaction_date, description, transfer_group_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                transaction_date, description, transfer_group_id,
+                recurring_operation_id, scheduled_date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 account_id,
@@ -243,6 +249,8 @@ def create_transaction(
                 iso_date,
                 description,
                 transfer_group_id,
+                recurring_operation_id,
+                scheduled_iso,
             ),
         )
         tx_id = int(cur.lastrowid)

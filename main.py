@@ -23,6 +23,15 @@ def bootstrap() -> None:
     finally:
         conn.close()
 
+    # Génération automatique des échéances récurrentes dues (idempotente).
+    try:
+        from services.recurring_service import generate_due_operations
+
+        generate_due_operations()
+    except Exception:
+        # Ne pas bloquer le démarrage si la génération échoue; l'utilisateur pourra relancer.
+        pass
+
 
 def main() -> int:
     try:
