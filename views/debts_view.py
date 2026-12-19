@@ -12,7 +12,7 @@ from views.base_view import BaseView
 
 
 class DebtFormDialog(tk.Toplevel):
-    def __init__(self, master, title: str, debt=None):
+    def __init__(self, master, title: str, debt=None, default_type: str = "payable"):
         super().__init__(master)
         self.title(title)
         self.resizable(False, False)
@@ -37,7 +37,8 @@ class DebtFormDialog(tk.Toplevel):
         ttk.Entry(body, textvariable=self.name_var, width=40).grid(row=0, column=1, sticky="ew", pady=4)
 
         self.type_combo = ttk.Combobox(body, state="readonly", width=37, values=["Dette à rembourser", "Créance à récupérer"])
-        self.type_combo.current(0 if not debt or debt.debt_type == "payable" else 1)
+        initial_type = debt.debt_type if debt else default_type
+        self.type_combo.current(0 if initial_type == "payable" else 1)
         self.type_combo.grid(row=1, column=1, sticky="ew", pady=4)
 
         ttk.Entry(body, textvariable=self.amount_var, width=40).grid(row=2, column=1, sticky="ew", pady=4)
@@ -161,61 +162,103 @@ class DebtsView(BaseView):
         ttk.Button(toolbar, text="Supprimer", command=self._delete).pack(side="left")
         ttk.Button(toolbar, text="Rafraîchir", command=self.refresh).pack(side="left", padx=6)
 
-        frame = ttk.Frame(self, style="Content.TFrame")
-        frame.pack(fill="both", expand=True)
+        notebook = ttk.Notebook(self)
+        notebook.pack(fill="both", expand=True)
+        self.notebook = notebook
 
-        cols = ("person", "type", "initial", "paid", "remaining", "due", "status")
-        self.tree = ttk.Treeview(frame, columns=cols, show="headings", height=16)
-        for col, label, w, anchor in [
-            ("person", "Personne / Organisme", 220, "w"),
-            ("type", "Type", 150, "w"),
-            ("initial", "Montant initial", 120, "e"),
-            ("paid", "Remboursé", 110, "e"),
-            ("remaining", "Restant", 110, "e"),
-            ("due", "Échéance", 100, "w"),
-            ("status", "Statut", 90, "w"),
-        ]:
-            self.tree.heading(col, text=label)
-            self.tree.column(col, width=w, anchor=anchor)
-        vsb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=vsb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        vsb.pack(side="right", fill="y")
-        self.tree.bind("<Double-1>", lambda _e: self._edit())
+        self.payable_tab = ttk.Frame(notebook, style="Content.TFrame", padding=8)
+        self.receivable_tab = ttk.Frame(notebook, style="Content.TFrame", padding=8)
+        notebook.add(self.payable_tab, text="Dettes à rembourser")
+        notebook.add(self.receivable_tab, text="Créances à récupérer")
+
+        self.payable_tree = self._build_tree(self.payable_tab)
+        self.receivable_tree = self._build_tree(self.receivable_tab)
 
         self.summary_var = tk.StringVar(value="")
         ttk.Label(self, textvariable=self.summary_var, style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
 
+    def _build_tree(self, parent):
+        frame = ttk.Frame(parent, style="Content.TFrame")
+        frame.pack(fill="both", expand=True)
+        cols = ("person", "initial", "paid", "remaining", "due", "status")
+        tree = ttk.Treeview(frame, columns=cols, show="headings", height=15)
+        for col, label, w, anchor in [
+            ("person", "Personne / Organisme", 240, "w"),
+            ("initial", "Montant initial", 130, "e"),
+            ("paid", "Remboursé", 120, "e"),
+            ("remaining", "Restant", 120, "e"),
+            ("due", "Échéance", 110, "w"),
+            ("status", "Statut", 100, "w"),
+        ]:
+            tree.heading(col, text=label)
+            tree.column(col, width=w, anchor=anchor)
+        vsb = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=vsb.set)
+        tree.pack(side="left", fill="both", expand=True)
+        vsb.pack(side="right", fill="y")
+        tree.bind("<Double-1>", lambda _e: self._edit())
+        return tree
+
     def on_show(self) -> None:
         self.refresh()
 
+    def _current_tree(self):
+        tab = self.notebook.index(self.notebook.select())
+        return self.payable_tree if tab == 0 else self.receivable_tree
+
+    def _current_type(self) -> str:
+        tab = self.notebook.index(self.notebook.select())
+        return "payable" if tab == 0 else "receivable"
+
     def refresh(self) -> None:
-        for item in self.tree.get_children():
-            self.tree.delete(item)
+        for tree in (self.payable_tree, self.receivable_tree):
+            for item in tree.get_children():
+                tree.delete(item)
+
         debts = debt_service.list_debts()
-        payable = sum(d.remaining_amount for d in debts if d.debt_type == "payable" and d.status in {"active", "late"})
-        receivable = sum(d.remaining_amount for d in debts if d.debt_type == "receivable" and d.status in {"active", "late"})
-        for d in debts:
-            self.tree.insert("", "end", iid=str(d.id), values=(
+        payable = [d for d in debts if d.debt_type == "payable"]
+        receivable = [d for d in debts if d.debt_type == "receivable"]
+
+        # Tri croissant par montant restant (puis échéance)
+        payable.sort(key=lambda d: (d.remaining_amount, d.due_date or "9999-12-31", d.person_name.lower()))
+        receivable.sort(key=lambda d: (d.remaining_amount, d.due_date or "9999-12-31", d.person_name.lower()))
+
+        for d in payable:
+            self.payable_tree.insert("", "end", iid=str(d.id), values=(
                 d.person_name,
-                d.type_label,
                 format_amount(d.initial_amount),
                 format_amount(d.paid_amount),
                 format_amount(d.remaining_amount),
                 format_date(d.due_date) if d.due_date else "—",
                 d.status_label,
             ))
-        self.summary_var.set(f"Dettes à rembourser (restant) : {format_amount(payable)} • Créances à récupérer (restant) : {format_amount(receivable)}")
+        for d in receivable:
+            self.receivable_tree.insert("", "end", iid=str(d.id), values=(
+                d.person_name,
+                format_amount(d.initial_amount),
+                format_amount(d.paid_amount),
+                format_amount(d.remaining_amount),
+                format_date(d.due_date) if d.due_date else "—",
+                d.status_label,
+            ))
+
+        payable_total = sum(d.remaining_amount for d in payable if d.status in {"active", "late"})
+        receivable_total = sum(d.remaining_amount for d in receivable if d.status in {"active", "late"})
+        self.summary_var.set(
+            f"Dettes à rembourser : {len(payable)} (restant : {format_amount(payable_total)}) • "
+            f"Créances à récupérer : {len(receivable)} (restant : {format_amount(receivable_total)})"
+        )
 
     def _selected_id(self):
-        sel = self.tree.selection()
+        tree = self._current_tree()
+        sel = tree.selection()
         if not sel:
-            self.app.show_message("Sélection requise", "Veuillez sélectionner une dette/créance.", "warning")
+            self.app.show_message("Sélection requise", "Veuillez sélectionner une ligne.", "warning")
             return None
         return int(sel[0])
 
     def _create(self) -> None:
-        dialog = DebtFormDialog(self, "Nouvelle dette / créance")
+        dialog = DebtFormDialog(self, "Nouvelle dette / créance", default_type=self._current_type())
         self.wait_window(dialog)
         if not dialog.result:
             return
@@ -268,7 +311,7 @@ class DebtsView(BaseView):
             self.refresh()
             return
         if debt.remaining_amount <= 0:
-            self.app.show_message("Information", "Cette dette est déjà soldée.", "warning")
+            self.app.show_message("Information", "Cette dette/créance est déjà soldée.", "warning")
             return
         dialog = PaymentDialog(self, debt)
         self.wait_window(dialog)
