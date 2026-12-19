@@ -56,6 +56,20 @@ def main() -> int:
     root = tk.Tk()
     try:
         MainWindow(root)
+
+        def _on_close() -> None:
+            try:
+                from services.settings_service import get_setting
+                from services.backup_service import create_backup
+
+                if get_setting("auto_backup", "0") == "1":
+                    create_backup()
+            except Exception:
+                # Ne pas bloquer la fermeture si la sauvegarde auto échoue.
+                pass
+            root.destroy()
+
+        root.protocol("WM_DELETE_WINDOW", _on_close)
         root.mainloop()
     except Exception as exc:
         messagebox.showerror(APP_TITLE, f"Erreur inattendue:\n{exc}")
