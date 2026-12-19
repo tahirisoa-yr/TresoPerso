@@ -19,6 +19,7 @@ class DashboardView(BaseView):
     def __init__(self, master, app, **kwargs):
         super().__init__(master, app, **kwargs)
         self._value_vars: dict[str, tk.StringVar] = {}
+        self._value_labels: dict[str, ttk.Label] = {}
         self._chart_canvas = None
         self._build()
         self.refresh()
@@ -43,7 +44,9 @@ class DashboardView(BaseView):
             ttk.Label(card, text=label, style="CardLabel.TLabel").pack(anchor="w")
             var = tk.StringVar(value="—")
             self._value_vars[key] = var
-            ttk.Label(card, textvariable=var, style="CardValue.TLabel").pack(anchor="w", pady=(6, 0))
+            value_label = ttk.Label(card, textvariable=var, style="CardValue.TLabel")
+            value_label.pack(anchor="w", pady=(6, 0))
+            self._value_labels[key] = value_label
 
         body = ttk.Frame(self, style="Content.TFrame")
         body.pack(fill="both", expand=True, pady=(16, 0))
@@ -77,6 +80,12 @@ class DashboardView(BaseView):
 
     def on_show(self) -> None:
         self.refresh()
+
+    def _set_value(self, key: str, amount: int) -> None:
+        self._value_vars[key].set(format_amount(amount))
+        label = self._value_labels.get(key)
+        if label is not None:
+            label.configure(foreground="#dc2626" if amount < 0 else "#111827")
 
     def _render_chart(self, labels: list[str], values: list[int]) -> None:
         # Nettoyer ancien canvas
@@ -146,12 +155,12 @@ class DashboardView(BaseView):
         goals = savings_service.list_goals(include_done=False)
         total_savings_goals = sum(g.current_amount for g in goals)
 
-        self._value_vars["total"].set(format_amount(total))
-        self._value_vars["month_income"].set(format_amount(month_income))
-        self._value_vars["month_expense"].set(format_amount(month_expense))
-        self._value_vars["net"].set(format_amount(month_income - month_expense))
-        self._value_vars["payable"].set(format_amount(payable))
-        self._value_vars["receivable"].set(format_amount(receivable))
+        self._set_value("total", total)
+        self._set_value("month_income", month_income)
+        self._set_value("month_expense", month_expense)
+        self._set_value("net", month_income - month_expense)
+        self._set_value("payable", payable)
+        self._set_value("receivable", receivable)
 
         self._summary_var.set(
             f"{len(accounts)} compte(s) actif(s)\n"
