@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import tkinter as tk
 from tkinter import ttk
 
+from services import account_service, transaction_service
+from utils.currency import format_amount
+from utils.date_utils import today
 from views.base_view import BaseView
 
 
@@ -13,38 +17,85 @@ class DashboardView(BaseView):
 
     def __init__(self, master, app, **kwargs):
         super().__init__(master, app, **kwargs)
+        self._value_vars: dict[str, tk.StringVar] = {}
         self._build()
+        self.refresh()
 
     def _build(self) -> None:
-        # Indicateurs (vides tant qu'aucune donnée réelle n'existe)
         cards = ttk.Frame(self, style="Content.TFrame")
         cards.pack(fill="x")
 
         indicators = [
-            ("Solde total disponible", "—"),
-            ("Revenus du mois", "—"),
-            ("Dépenses du mois", "—"),
-            ("Reste à vivre", "—"),
+            ("total", "Solde total disponible"),
+            ("month_income", "Revenus du mois"),
+            ("month_expense", "Dépenses du mois"),
+            ("net", "Reste à vivre (mois)"),
         ]
-        for col, (label, value) in enumerate(indicators):
+        for col, (key, label) in enumerate(indicators):
             card = ttk.Frame(cards, style="Card.TFrame", padding=16)
             card.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 8, 0))
             cards.columnconfigure(col, weight=1)
             ttk.Label(card, text=label, style="CardLabel.TLabel").pack(anchor="w")
-            ttk.Label(card, text=value, style="CardValue.TLabel").pack(anchor="w", pady=(6, 0))
+            var = tk.StringVar(value="—")
+            self._value_vars[key] = var
+            ttk.Label(card, textvariable=var, style="CardValue.TLabel").pack(anchor="w", pady=(6, 0))
 
         info = ttk.Frame(self, style="Card.TFrame", padding=20)
         info.pack(fill="x", pady=(16, 0))
-        ttk.Label(info, text="Bienvenue sur TrésoPerso", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(info, text="Résumé", style="CardTitle.TLabel").pack(anchor="w")
+        self._summary_var = tk.StringVar(
+            value="Les indicateurs se mettront à jour automatiquement à partir de vos données."
+        )
         ttk.Label(
             info,
+            textvariable=self._summary_var,
+            style="Muted.TLabel",
+            justify="left",
+            wraplength=900,
+        ).pack(anchor="w", pady=(8, 0))
+
+        hint = ttk.Frame(self, style="Card.TFrame", padding=20)
+        hint.pack(fill="x", pady=(16, 0))
+        ttk.Label(hint, text="Démarrage rapide", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(
+            hint,
             text=(
-                "Les indicateurs s'afficheront automatiquement lorsque vous aurez enregistré des comptes "
-                "et des transactions.\n\n"
-                "Prochaine étape : créez vos comptes depuis le module « Mes comptes », puis ajoutez vos "
-                "catégories, revenus et dépenses."
+                "1. Créez vos comptes dans « Mes comptes ».\n"
+                "2. Ajoutez vos catégories dans « Catégories ».\n"
+                "3. Enregistrez vos revenus, dépenses ou transferts dans « Transactions »."
             ),
             style="Muted.TLabel",
             justify="left",
-            wraplength=800,
         ).pack(anchor="w", pady=(8, 0))
+
+    def on_show(self) -> None:
+        self.refresh()
+
+    def refresh(self) -> None:
+        accounts = account_service.list_accounts(include_inactive=False, with_balances=True)
+        total = sum(a.current_balance for a in accounts)
+
+        now = today()
+        month_start = now.replace(day=1).isoformat()
+        # end of month approximation: next month day 1 minus 1 day not needed; filter by prefix is simpler but our service expects ISO dates
+        # compute last day
+        if now.month == 12:
+            next_month = now.replace(year=now.year + 1, month=1, day=1)
+        else:
+            next_month = now.replace(month=now.month + 1, day=1)
+        from datetime import timedelta
+
+        month_end = (next_month - timedelta(days=1)).isoformat()
+
+        txs = transaction_service.list_transactions(date_from=month_start, date_to=month_end)
+        month_income = sum(t.amount for t in txs if t.transaction_type == "income")
+        month_expense = sum(t.amount for t in txs if t.transaction_type == "expense")
+
+        self._value_vars["total"].set(format_amount(total))
+        self._value_vars["month_income"].set(format_amount(month_income))
+        self._value_vars["month_expense"].set(format_amount(month_expense))
+        self._value_vars["net"].set(format_amount(month_income - month_expense))
+
+        self._summary_var.set(
+            f"{len(accounts)} compte(s) actif(s) • {len(txs)} opération(s) ce mois (hors transferts dans les totaux revenus/dépenses)."
+        )
