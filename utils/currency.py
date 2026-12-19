@@ -8,11 +8,22 @@ from __future__ import annotations
 from config import DEFAULT_CURRENCY, DEFAULT_CURRENCY_SYMBOL, THOUSANDS_SEPARATOR
 
 
-def format_amount(amount: int, currency: str = DEFAULT_CURRENCY, with_currency: bool = True) -> str:
+def _current_currency() -> str:
+    try:
+        from services.settings_service import get_currency
+
+        return get_currency()
+    except Exception:
+        return DEFAULT_CURRENCY
+
+
+def format_amount(amount: int, currency: str | None = None, with_currency: bool = True) -> str:
     """Formate un montant entier avec séparateur de milliers.
 
     Exemple: 1500000 -> "1 500 000 Ar"
     """
+    if currency is None:
+        currency = _current_currency()
     sign = "-" if amount < 0 else ""
     abs_value = abs(int(amount))
     # Groupement par milliers
